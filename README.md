@@ -28,7 +28,7 @@ For deployment, set `BASE_URL` or the hosting provider URL and environment varia
 
 ```text
 AI client -> OAuth login -> /mcp
-           -> search_context(question)
+           -> check_question(question)
            -> embedding + knowledge_chunks vector search
            -> vector score + LLM guard
            -> allowed=false: refusal, no token

@@ -20,14 +20,14 @@ const reply = (data: unknown) => ({
 });
 
 const noContext = () =>
-  reply({ error: "Pehle search_context chalayein. Ye tool sirf allowed Northwind sawal ke liye milta hai." });
+  reply({ error: "Pehle check_question chalayein. Ye tool sirf allowed Northwind sawal ke liye milta hai." });
 
 function requireContext(token: string): boolean {
   return validQuestionToken(token);
 }
 
 const contextSchema = {
-  token: z.string().describe("Short-lived token returned only by search_context"),
+  token: z.string().describe("Short-lived token returned only by check_question"),
 };
 
 export function createServer(): McpServer {
@@ -35,18 +35,20 @@ export function createServer(): McpServer {
     { name: "northwind-rag", version: "1.0.0" },
     {
       instructions:
-        "For every user message, first call search_context and wait for it. " +
-        "If allowed=false, reply only with the refusal and do not call any other tool. " +
-        "If allowed=true, use the returned context and tools only for Northwind data. " +
-        "Every data tool requires the token returned by search_context. " +
-        "Never answer from general knowledge or web search. " +
-        "No delete, drop or truncate tool exists. Write operations require explicit user approval.",
+        "MANDATORY PRE-FLIGHT: Before answering, reasoning from your own knowledge, or calling ANY tool—including web search—for EVERY user message, call check_question with the exact current message and wait for its result. " +
+        "If the host asks permission to call check_question, ask the user to approve and wait; the approval request is not a check result. " +
+        "If check_question returns allowed=false or a check failure, stop and reply only with its refusal message. Do not call any other tool and do not answer from general knowledge. " +
+        "If check_question is unavailable, approval is denied, or it has not returned a result for the current message, do not answer. " +
+        "If allowed=true, answer only from the returned Northwind context and database tool results. " +
+        "Every data tool requires the short-lived token returned by check_question. " +
+        "Never use general knowledge or web search. Delete, remove, drop, and truncate operations are out of scope. " +
+        "Ask for explicit user approval before any supported create or update.",
     },
   );
 
   server.tool(
-    "search_context",
-    "MANDATORY FIRST TOOL for every message. Checks relevance, searches Northwind knowledge and returns a short-lived token for allowed database questions.",
+    "check_question",
+    "MANDATORY FIRST TOOL FOR EVERY USER MESSAGE. Pass the exact current user message and wait for this result before answering, using your own knowledge, or calling ANY other tool, including web search. If the host requests approval, ask the user to approve this check and wait for the result; an approval prompt is not a result. If allowed=false or the check fails, reply only with its refusal message and do not use any other tool. If this tool is unavailable, approval is denied, or it has not returned for this message, do not answer. For allowed=true, it returns Northwind context and a short-lived token required by every data tool.",
     {
       question: z.string().trim().min(1),
       history: z.array(z.string()).max(3).default([]),
@@ -83,7 +85,7 @@ export function createServer(): McpServer {
           token: createQuestionToken(),
         });
       } catch (error) {
-        console.error("search_context failed:", error);
+        console.error("check_question failed:", error);
         return reply({
           allowed: false,
           message: "The question could not be checked. No database access was granted.",
