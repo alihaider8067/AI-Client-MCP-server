@@ -1,10 +1,8 @@
 CREATE ROLE mcp_app LOGIN PASSWORD 'CHANGE_ME';
 GRANT USAGE ON SCHEMA public TO mcp_app;
 
--- Business data is read-only for MCP by default.
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO mcp_app;
 
--- Add create/update grants for the entities this MCP server manages.
 GRANT INSERT ON TABLE customers, suppliers, territories, us_states, employees,
   categories, products, orders, order_details TO mcp_app;
 

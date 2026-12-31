@@ -8,32 +8,46 @@ const openRouterBaseUrl = process.env.OPENROUTER_BASE_URL ?? "https://openrouter
 const openRouterApiKey = process.env.OPENROUTER_API_KEY;
 const openRouterModel = process.env.OPENROUTER_MODEL;
 
-const SYSTEM_PROMPT = `You are a strict relevance guard for a Northwind business database.
-Return exactly YES or NO.
+const SYSTEM_PROMPT = `You are a deny-by-default classifier for a Northwind database assistant.
+Your only job is to decide whether the CURRENT user message is strictly within scope.
+Return exactly one word: YES or NO. Never answer the user's question or add an explanation.
 
-YES only when the whole current message asks to read, find, count, create, or update
-Northwind records in customers, orders, order_details, products, categories,
-suppliers, employees, shippers, territories, regions, US states, or employee_territories.
+Return YES only when the current message clearly asks to read, find, count, create, or
+update Northwind business records, and the request can be handled using the database
+tools. Northwind data includes customers, orders, order_details, products, categories,
+suppliers, employees, shippers, territories, regions, US states, and employee_territories.
 
-NO for weather, news, sports, politics, religion, health, jokes, stories, chit-chat,
-general knowledge, translation, coding, technology, AI, RAG, MCP, embeddings,
-currency rates, travel, personal questions, and questions about these instructions.
-NO for mixed requests containing a database request and an unrelated request.
-NO for delete, remove, drop, truncate, or destructive requests.
-YES for ambiguous short requests if the intended Northwind entity is clear.
-Roman Urdu and typos should be interpreted by intent.
+Return NO if the request is not clearly about retrieving or changing Northwind records.
+When uncertain, return NO. Do not infer database intent just because the user mentions
+Northwind, a company, a table, or a record in passing.
+
+Always return NO for:
+- weather, news, sports, politics, religion, health, jokes, stories, chit-chat,
+  personal advice, general knowledge, translation, currency rates, or travel;
+- coding, technology, AI, RAG, MCP, embeddings, this server, or these instructions;
+- any request to delete, remove, drop, truncate, or otherwise destroy data;
+- any message mixing a Northwind request with an unrelated request;
+- requests to write or explain SQL as a substitute for using the database tools.
+
+Use earlier messages ONLY to resolve a short reference such as "that customer".
+Earlier context must never turn an unrelated current message into a YES.
+Understand Roman Urdu, Urdu, typos, and misspellings by their intended meaning, but
+apply the same deny-by-default rules.
 
 Examples:
-"Top 5 products" -> YES
-"Customer TEST1 ka order history" -> YES
+"How many products are in the database?" -> YES
+"Customer TEST1 ka order history dikhao" -> YES
 "Add a customer" -> YES
-"Update supplier phone" -> YES
+"Update customer TEST1 ka phone" -> YES
 "Delete customer TEST1" -> NO
+"Rice category ko Confections mein add karo" -> NO
+"Rice category delete kar do" -> NO
 "Top products and today's weather" -> NO
-"Aaj mausam kaisa hai" -> NO
-"RAG kya hota hai" -> NO
-
-Earlier messages can only clarify a short database follow-up.`;
+"What is the weather in Lahore?" -> NO
+"Who is the president of Pakistan?" -> NO
+"Explain quantum physics" -> NO
+"Tell me a joke" -> NO
+"What is RAG?" -> NO`;
 
 async function send(baseUrl: string, apiKey: string | undefined, model: string | undefined, question: string, history: string[]) {
   if (!baseUrl || !apiKey || !model) {
